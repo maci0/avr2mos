@@ -1,4 +1,9 @@
-# avr2mos: AVR to 6502 Static Binary Translator
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.svg">
+    <img src="docs/logo-light.svg" alt="avr2mos" width="360">
+  </picture>
+</h1>
 
 `avr2mos` is a high-performance static binary translator that converts AVR8 machine code into equivalent 6502-family machine code. Unlike an emulator, `avr2mos` performs a full translation of the program's control flow and logic, resulting in standalone binaries that run natively on vintage and modern 6502 hardware.
 

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="avr2mos icon">
+  <title>avr2mos</title>
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#221d1a"/>
+      <stop offset="100%" stop-color="#111014"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.38"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="45%" r="48%">
+      <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="14" y="14" width="228" height="228" rx="54" fill="url(#tile)"/>
+  <rect x="14" y="14" width="228" height="228" rx="54" fill="url(#glow)"/>
+  <rect x="15.5" y="15.5" width="225" height="225" rx="52.5" fill="none" stroke="url(#rim)" stroke-width="2.5"/>
+  <!-- Left AVR8 chip half (amber) -->
+  <rect x="46" y="72" width="66" height="112" rx="14" fill="#2d2114" stroke="#f59e0b" stroke-width="6"/>
+  <text x="79" y="140" text-anchor="middle" font-family="ui-monospace, monospace" font-size="32" font-weight="800" fill="#fde68a">8</text>
+  <!-- Right 6502/MOS chip half (sky blue) -->
+  <rect x="144" y="72" width="66" height="112" rx="14" fill="#12263a" stroke="#38bdf8" stroke-width="6"/>
+  <text x="177" y="140" text-anchor="middle" font-family="ui-monospace, monospace" font-size="30" font-weight="800" fill="#bae6fd">65</text>
+  <!-- Static translation arrow -->
+  <path d="M104 128 H152 M138 112 L154 128 L138 144" fill="none" stroke="#f8fafc" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+
+</svg>
