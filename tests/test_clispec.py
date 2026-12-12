@@ -21,7 +21,7 @@ class CliSpecTest(unittest.TestCase):
         doc = json.loads(done.stdout)
         self.assertEqual(doc["clispec"], "0.3")
         self.assertEqual(doc["name"], "avr2mos")
-        self.assertEqual(doc["version"], "0.1.0")
+        self.assertEqual(doc["version"], "0.2.0")
         self.assertEqual(doc["output"], {"tty": "text", "piped": "text"})
         names = [cmd["name"] for cmd in doc["commands"]]
         self.assertEqual(names, ["schema", "version", "translate"])
@@ -42,12 +42,12 @@ class CliSpecTest(unittest.TestCase):
     def test_version_text_is_not_json(self) -> None:
         done = run(["--format", "text", "version"])
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertEqual(done.stdout, "avr2mos 0.1.0\n")
+        self.assertEqual(done.stdout, "avr2mos 0.2.0\n")
 
     def test_version_json(self) -> None:
         done = run(["--format", "json", "version"])
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertEqual(json.loads(done.stdout), {"version": "0.1.0"})
+        self.assertEqual(json.loads(done.stdout), {"version": "0.2.0"})
 
     def test_output_flag_is_still_the_destination(self) -> None:
         done = run(["-o", "json", "version"])

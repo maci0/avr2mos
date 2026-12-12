@@ -28,7 +28,7 @@ pub const Options = struct {
     show_help: bool = false,
 };
 
-const release = "0.1.0";
+const release = "0.2.0";
 
 const Format = enum { auto, text, json };
 

@@ -4,7 +4,7 @@
 
 | Version | Supported |
 |---------|-----------|
-| 0.1.0 (current, `src/main.zig:34`, `build.zig.zon`) | Best effort — see threat model |
+| 0.2.0 (current, `src/main.zig:31`, `build.zig.zon`) | Best effort — see threat model |
 | Pre-release / unreleased | No |
 
 Requires Zig >= 0.17.1 (`build.zig.zon: minimum_zig_version`). Build with
