@@ -131,7 +131,7 @@ fn jsonEscape(buf: []u8, s: []const u8) []const u8 {
     return buf[0..n];
 }
 
-fn writeSchema(filter: []const u8) !void {
+fn writeSchema(stdout: *std.Io.Writer, filter: []const u8) !void {
     var count: usize = 0;
     for (spec_cmds) |cmd| {
         if (schemaSelected(cmd.name, filter)) count += 1;
@@ -139,7 +139,6 @@ fn writeSchema(filter: []const u8) !void {
     if (count == 0) {
         usageExit("unknown command path\n");
     }
-    const stdout = std.fs.File.stdout();
     try stdout.writeAll("{\"clispec\":\"0.3\",\"name\":\"avr2mos\",\"version\":\"" ++ release ++ "\",\"description\":\"AVR to 6502 static binary translator.\",\"output\":{\"tty\":\"text\",\"piped\":\"text\"},\"global_args\":[{\"name\":\"--format\",\"type\":\"string\",\"required\":false,\"description\":\"auto, text, or json. auto stays text when piped. --output remains the destination file.\",\"default\":\"auto\",\"enum\":[\"auto\",\"text\",\"json\"]}],\"commands\":[");
     var emitted: usize = 0;
     for (spec_cmds) |cmd| {
@@ -159,18 +158,19 @@ fn writeSchema(filter: []const u8) !void {
     try stdout.writeAll("],\"errors\":[{\"kind\":\"usage\",\"exit_code\":2,\"retryable\":false,\"description\":\"The arguments are not valid.\"},{\"kind\":\"failure\",\"exit_code\":1,\"retryable\":false,\"description\":\"The translation failed.\"}]}\n");
 }
 
-fn sameBytes(allocator: std.mem.Allocator, path: []const u8, bytes: []const u8) bool {
-    const file = std.fs.cwd().openFile(path, .{}) catch return false;
-    defer file.close();
-    const stat = file.stat() catch return false;
-    if (stat.size != bytes.len) return false;
-    const existing = file.readToEndAlloc(allocator, bytes.len) catch return false;
+fn sameBytes(io: std.Io, allocator: std.mem.Allocator, path: []const u8, bytes: []const u8) bool {
+    const file = std.Io.Dir.cwd().openFile(io, path, .{}) catch return false;
+    defer file.close(io);
+    const size = file.length(io) catch return false;
+    if (size != bytes.len) return false;
+    var file_reader = file.readerStreaming(io, &.{});
+    const existing = file_reader.interface.allocRemaining(allocator, .limited(bytes.len)) catch return false;
     defer allocator.free(existing);
     return std.mem.eql(u8, existing, bytes);
 }
 
-pub fn main() !void {
-    run() catch |err| {
+pub fn main(init: std.process.Init) !void {
+    run(init) catch |err| {
         if (wants_json) {
             std.debug.print("{s}", .{"{\"error\":{\"kind\":\"failure\",\"message\":\"command failed\"}}\n"});
             std.process.exit(1);
@@ -179,16 +179,15 @@ pub fn main() !void {
     };
 }
 
-fn run() !void {
-    var gpa = std.heap.GeneralPurposeAllocator(.{}){};
-    defer _ = gpa.deinit();
-    const allocator = gpa.allocator();
+fn run(init: std.process.Init) !void {
+    const io = init.io;
+    const allocator = init.gpa;
 
-    var args = try std.process.argsWithAllocator(allocator);
+    var args = try init.minimal.args.iterateAllocator(allocator);
     defer args.deinit();
 
     // Skip executable name
-    _ = args.next();
+    _ = args.skip();
 
     var options = Options{};
 
@@ -255,20 +254,21 @@ fn run() !void {
         }
     }
 
+    var stdout = std.Io.File.stdout().writerStreaming(io, &.{});
     if (options.show_help) {
-        std.fs.File.stdout().writeAll(help_text) catch return error.StdoutFailed;
+        stdout.interface.writeAll(help_text) catch return error.StdoutFailed;
         return;
     }
     if (options.show_version) {
         if (wants_json) {
-            std.fs.File.stdout().writeAll("{\"version\":\"" ++ release ++ "\"}\n") catch return error.StdoutFailed;
+            stdout.interface.writeAll("{\"version\":\"" ++ release ++ "\"}\n") catch return error.StdoutFailed;
         } else {
-            std.fs.File.stdout().writeAll("avr2mos " ++ release ++ "\n") catch return error.StdoutFailed;
+            stdout.interface.writeAll("avr2mos " ++ release ++ "\n") catch return error.StdoutFailed;
         }
         return;
     }
     if (options.schema) {
-        try writeSchema(options.schema_filter);
+        try writeSchema(&stdout.interface, options.schema_filter);
         return;
     }
 
@@ -281,7 +281,7 @@ fn run() !void {
     std.debug.print("Mode: {s}\n", .{@tagName(options.mode)});
 
     // 1. Read the input program
-    var prog = reader.readInput(allocator, input_path) catch |err| {
+    var prog = reader.readInput(io, allocator, input_path) catch |err| {
         std.debug.print("Failed to read input file: {}\n", .{err});
         return err;
     };
@@ -351,11 +351,9 @@ fn run() !void {
     std.debug.print("Translated output: {} bytes\n", .{out_emit.bytes.items.len});
 
     // 8. Write back the finished binary. A repeat with the same bytes is success.
-    const changed = !sameBytes(allocator, output_path, out_emit.bytes.items);
-    const out_file = try std.fs.cwd().createFile(output_path, .{ .read = false });
-    defer out_file.close();
-
-    try out_file.writeAll(out_emit.bytes.items);
+    const cwd = std.Io.Dir.cwd();
+    const changed = !sameBytes(io, allocator, output_path, out_emit.bytes.items);
+    try cwd.writeFile(io, .{ .sub_path = output_path, .data = out_emit.bytes.items });
     std.debug.print("Wrote output to {s}\n", .{output_path});
     if (wants_json) {
         var in_buf: [1024]u8 = undefined;
@@ -364,16 +362,14 @@ fn run() !void {
         const out_esc = jsonEscape(&out_buf, output_path);
         var line_buf: [2200]u8 = undefined;
         const line = std.fmt.bufPrint(&line_buf, "{{\"input\":\"{s}\",\"output\":\"{s}\",\"bytes\":{d},\"changed\":{s}}}\n", .{ in_esc, out_esc, out_emit.bytes.items.len, if (changed) "true" else "false" }) catch return error.StdoutFailed;
-        std.fs.File.stdout().writeAll(line) catch return error.StdoutFailed;
+        stdout.interface.writeAll(line) catch return error.StdoutFailed;
     }
 
     // 9. Generate reports if requested
     if (options.report) |report_path| {
         const report_str = try out_emit.generateReport(base_vma);
         defer allocator.free(report_str);
-        const report_file = try std.fs.cwd().createFile(report_path, .{});
-        defer report_file.close();
-        try report_file.writeAll(report_str);
+        try cwd.writeFile(io, .{ .sub_path = report_path, .data = report_str });
         std.debug.print("Wrote report to {s}\n", .{report_path});
     }
 
@@ -382,9 +378,7 @@ fn run() !void {
         defer allocator.free(map_path);
         const map_str = try out_emit.generateSymbolMap(base_vma);
         defer allocator.free(map_str);
-        const map_file = try std.fs.cwd().createFile(map_path, .{});
-        defer map_file.close();
-        try map_file.writeAll(map_str);
+        try cwd.writeFile(io, .{ .sub_path = map_path, .data = map_str });
         std.debug.print("Wrote symbol map to {s}\n", .{map_path});
     }
 }

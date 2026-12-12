@@ -8,17 +8,17 @@ pub const Fixup = struct {
 };
 
 pub const Emitter = struct {
-    bytes: std.ArrayListUnmanaged(u8),
+    bytes: std.ArrayList(u8),
     allocator: std.mem.Allocator,
     labels: std.AutoHashMap(u16, usize), // AVR addr -> 6502 offset
-    fixups: std.ArrayListUnmanaged(Fixup),
+    fixups: std.ArrayList(Fixup),
 
     pub fn init(allocator: std.mem.Allocator) Emitter {
         return Emitter{
-            .bytes = .{},
+            .bytes = .empty,
             .allocator = allocator,
             .labels = std.AutoHashMap(u16, usize).init(allocator),
-            .fixups = .{},
+            .fixups = .empty,
         };
     }
 
@@ -60,9 +60,9 @@ pub const Emitter = struct {
         const start_offset = self.bytes.items.len;
         const table_6502_addr = base_addr + @as(u16, @intCast(start_offset));
 
-        var keys = std.ArrayListUnmanaged(u16){};
+        var keys = std.ArrayList(u16).empty;
         defer keys.deinit(self.allocator);
-        var values = std.ArrayListUnmanaged(u16){};
+        var values = std.ArrayList(u16).empty;
         defer values.deinit(self.allocator);
 
         var it = self.labels.iterator();
@@ -124,14 +124,13 @@ pub const Emitter = struct {
     }
 
     pub fn generateReport(self: *Emitter, base_addr: u16) ![]u8 {
-        var list = std.ArrayListUnmanaged(u8){};
+        var list = std.ArrayList(u8).empty;
         errdefer list.deinit(self.allocator);
-        const writer = list.writer(self.allocator);
 
-        try writer.print("AVR Address -> 6502 Address Translation Report\n", .{});
-        try writer.print("---------------------------------------------\n", .{});
+        try list.print(self.allocator, "AVR Address -> 6502 Address Translation Report\n", .{});
+        try list.print(self.allocator, "---------------------------------------------\n", .{});
 
-        var keys = std.ArrayListUnmanaged(u16){};
+        var keys = std.ArrayList(u16).empty;
         defer keys.deinit(self.allocator);
         var it = self.labels.keyIterator();
         while (it.next()) |k| try keys.append(self.allocator, k.*);
@@ -140,17 +139,16 @@ pub const Emitter = struct {
         for (keys.items) |avr_addr| {
             const offset = self.labels.get(avr_addr).?;
             const m6502_addr = base_addr + @as(u16, @intCast(offset));
-            try writer.print("0x{X:04} -> 0x{X:04}\n", .{ avr_addr, m6502_addr });
+            try list.print(self.allocator, "0x{X:04} -> 0x{X:04}\n", .{ avr_addr, m6502_addr });
         }
         return list.toOwnedSlice(self.allocator);
     }
 
     pub fn generateSymbolMap(self: *Emitter, base_addr: u16) ![]u8 {
-        var list = std.ArrayListUnmanaged(u8){};
+        var list = std.ArrayList(u8).empty;
         errdefer list.deinit(self.allocator);
-        const writer = list.writer(self.allocator);
 
-        var keys = std.ArrayListUnmanaged(u16){};
+        var keys = std.ArrayList(u16).empty;
         defer keys.deinit(self.allocator);
         var it = self.labels.keyIterator();
         while (it.next()) |k| try keys.append(self.allocator, k.*);
@@ -159,7 +157,7 @@ pub const Emitter = struct {
         for (keys.items) |avr_addr| {
             const offset = self.labels.get(avr_addr).?;
             const m6502_addr = base_addr + @as(u16, @intCast(offset));
-            try writer.print("L{X:04} = ${X:04}\n", .{ avr_addr, m6502_addr });
+            try list.print(self.allocator, "L{X:04} = ${X:04}\n", .{ avr_addr, m6502_addr });
         }
         return list.toOwnedSlice(self.allocator);
     }

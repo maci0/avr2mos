@@ -97,10 +97,10 @@
 ## Installation & Usage
 
 ### Build
-`avr2mos` is written in Zig (requires Zig 0.13.0+).
+`avr2mos` is written in Zig (requires Zig 0.17.1).
 
 ```bash
-zig build -Doptimize=ReleaseSafe
+zig build -Doptimize=safe
 ```
 
 ### Translate
@@ -125,17 +125,22 @@ zig build -Doptimize=ReleaseSafe
 
 ## Verification & Testing
 
-Verify functional equivalence using the integrated lock-step simulator (requires `avr-gdb` and `py65`):
+After building, run the Zig tests and the CLI contract checks from the repository root.
 
 ```bash
-uv run scripts/verify.py tests/test_alu.asm
+zig build test
+python3 -m unittest discover -s tests -p test_clispec.py
 ```
-
-The verify tool automatically assembles the AVR source, translates it, and compares the register/memory states of both processors in real-time.
 
 ### Stress Testing
 
-The `tests/sha256.zig` cryptographic test and `tests/test_crazy.zig` bounds test validate the translator under extreme load. The `sha256` test successfully hashes strings over ~110,000 continuous 6502 cycles without failure, demonstrating absolute memory and state equivalence. Extensive Zig Standard Library Torture Tests have also mapped out exact compiler bounds and `.rodata` limitations across the AVR-freestanding ecosystem.
+The SHA-256 fixture compiles for the ATmega328P, translates to NMOS 6502, and checks the simulated digest against Python's `hashlib`. The verifier uses `uv` and `py65`.
+
+```bash
+uv run --with py65 python scripts/verify_sha256.py tests/sha256.zig
+```
+
+The [Zig 0.15 support matrix](docs/zig_stdlib_support.md) records earlier AVR standard library and translation limits.
 
 ---
 *Developed by the avr2mos team. For deeper architectural details, see the inline comments in the source.*

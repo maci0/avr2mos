@@ -1,13 +1,13 @@
 var rom = @embedFile("chip8-test-suite/bin/3-corax+.ch8");
 
 pub const Chip8 = extern struct {
-    memory: [1024]u8 = [_]u8{0} ** 1024,
-    V: [16]u8 = [_]u8{0} ** 16,
+    memory: [1024]u8 = @splat(0),
+    V: [16]u8 = @splat(0),
     I: u16 = 0,
     pc: u16 = 0x200,
-    stack: [16]u16 = [_]u16{0} ** 16,
+    stack: [16]u16 = @splat(0),
     sp: u8 = 0,
-    display: [32][8]u8 = [_][8]u8{[_]u8{0} ** 8} ** 32,
+    display: [32][8]u8 = @splat(@splat(0)),
     delay_timer: u8 = 0,
     sound_timer: u8 = 0,
 

@@ -7,8 +7,8 @@
 | 0.1.0 (current, `src/main.zig:34`, `build.zig.zon`) | Best effort — see threat model |
 | Pre-release / unreleased | No |
 
-Requires Zig >= 0.15.2 (`build.zig.zon: minimum_zig_version`). Build with
-`zig build -Doptimize=ReleaseSafe` for runtime bounds checks.
+Requires Zig >= 0.17.1 (`build.zig.zon: minimum_zig_version`). Build with
+`zig build -Doptimize=safe` for runtime bounds checks.
 
 ## Reporting a vulnerability
 

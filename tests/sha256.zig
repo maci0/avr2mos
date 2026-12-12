@@ -17,10 +17,12 @@ fn sha256_hash(msg: []const u8, out: *[32]u8) void {
     var h6: u32 = 0x1f83d9ab;
     var h7: u32 = 0x5be0cd19;
 
-    var padded: [64]u8 = [_]u8{0} ** 64;
-    var i: usize = 0;
-    while (i < msg.len) : (i += 1) {
-        padded[i] = msg[i];
+    var padded: [64]u8 = @splat(0);
+    // shortcut: volatile byte counters avoid AVR multi-byte zero checks, remove when CPC chains preserve Z.
+    var i_counter: u8 = 0;
+    const i: *volatile u8 = &i_counter;
+    while (i.* < msg.len) : (i.* += 1) {
+        padded[i.*] = msg[i.*];
     }
     padded[msg.len] = 0x80;
 
@@ -32,18 +34,19 @@ fn sha256_hash(msg: []const u8, out: *[32]u8) void {
     padded[63] = @as(u8, @truncate(bit_len));
 
     var w: [64]u32 = undefined;
-    var j: usize = 0;
-    while (j < 16) : (j += 1) {
-        w[j] = (@as(u32, padded[j * 4]) << 24) |
-            (@as(u32, padded[j * 4 + 1]) << 16) |
-            (@as(u32, padded[j * 4 + 2]) << 8) |
-            (@as(u32, padded[j * 4 + 3]));
+    var j_counter: u8 = 0;
+    const j: *volatile u8 = &j_counter;
+    while (j.* < 16) : (j.* += 1) {
+        w[j.*] = (@as(u32, padded[@as(usize, j.*) * 4]) << 24) |
+            (@as(u32, padded[@as(usize, j.*) * 4 + 1]) << 16) |
+            (@as(u32, padded[@as(usize, j.*) * 4 + 2]) << 8) |
+            (@as(u32, padded[@as(usize, j.*) * 4 + 3]));
     }
 
-    while (j < 64) : (j += 1) {
-        const s0 = rightRotate(w[j - 15], 7) ^ rightRotate(w[j - 15], 18) ^ (w[j - 15] >> 3);
-        const s1 = rightRotate(w[j - 2], 17) ^ rightRotate(w[j - 2], 19) ^ (w[j - 2] >> 10);
-        w[j] = w[j - 16] +% s0 +% w[j - 7] +% s1;
+    while (j.* < 64) : (j.* += 1) {
+        const s0 = rightRotate(w[j.* - 15], 7) ^ rightRotate(w[j.* - 15], 18) ^ (w[j.* - 15] >> 3);
+        const s1 = rightRotate(w[j.* - 2], 17) ^ rightRotate(w[j.* - 2], 19) ^ (w[j.* - 2] >> 10);
+        w[j.*] = w[j.* - 16] +% s0 +% w[j.* - 7] +% s1;
     }
 
     var a = h0;
@@ -55,11 +58,11 @@ fn sha256_hash(msg: []const u8, out: *[32]u8) void {
     var g = h6;
     var hh = h7;
 
-    j = 0;
-    while (j < 64) : (j += 1) {
+    j.* = 0;
+    while (j.* < 64) : (j.* += 1) {
         const s1 = rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25);
         const ch = (e & f) ^ (~e & g);
-        const temp1 = hh +% s1 +% ch +% K[j] +% w[j];
+        const temp1 = hh +% s1 +% ch +% K[j.*] +% w[j.*];
         const s0 = rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22);
         const maj = (a & b) ^ (a & c) ^ (b & c);
         const temp2 = s0 +% maj;
@@ -117,7 +120,7 @@ fn sha256_hash(msg: []const u8, out: *[32]u8) void {
     out[31] = @as(u8, @truncate(h7));
 }
 
-export var result: [32]u8 = [_]u8{0} ** 32;
+export var result: [32]u8 = @splat(0);
 
 export fn main() void {
     const msg = "avr2mos_torture_test";
@@ -126,7 +129,7 @@ export fn main() void {
 
 export fn _halt() void {}
 
-export fn _start() void {
+export fn _start() linksection(".text.start") void {
     main();
     _halt();
     while (true) {}

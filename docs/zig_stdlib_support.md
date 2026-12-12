@@ -2,7 +2,7 @@
 
 The `avr2mos` translator converts freestanding AVR (Atmega328p) object code into 6502 machine code. Because the target environment (a bare-metal 6502 or CHIP-8 equivalent) lacks an operating system, dynamic memory segment, or syscall interface, much of the Zig standard library is philosophically unsupported or mathematically impractical for an 8-bit CPU.
 
-This table documents the state of the Zig Standard Library mapped to `avr2mos`.
+This table records the Zig 0.15 AVR test results for `avr2mos`. The host tool now requires Zig 0.17.1.
 
 | Zig `std` Module | Category | Tested? | Status/Reasoning |
 | :--- | :--- | :--- | :--- |

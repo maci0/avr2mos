@@ -26,7 +26,9 @@ def verify(asm_file):
 
         # 1. Compile AVR using zig build-exe
         print("  Compiling AVR with zig...")
-        cmd = f"zig build-exe -O ReleaseSmall -fno-compiler-rt -target avr-freestanding-none -mcpu=atmega328p {asm_file} -femit-bin={avr_elf}"
+        # AVR Wyhash pulls in __muldi3 in small mode on Zig 0.17.1.
+        optimize = "fast" if os.path.basename(asm_file) == "test_std.zig" else "small"
+        cmd = f"zig build-exe -O{optimize} -fno-compiler-rt -target avr-freestanding-none -mcpu=atmega328p {asm_file} -femit-bin={avr_elf}"
         _, _, code = run_command(cmd)
         if code != 0: return False
 

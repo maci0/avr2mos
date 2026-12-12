@@ -1,8 +1,9 @@
 const std = @import("std");
 
-pub fn panic(msg: []const u8, error_return_trace: ?*std.builtin.StackTrace, ret_addr: ?usize) noreturn {
+pub const panic = std.debug.FullPanic(haltOnPanic);
+
+fn haltOnPanic(msg: []const u8, ret_addr: ?usize) noreturn {
     _ = msg;
-    _ = error_return_trace;
     _ = ret_addr;
     while (true) {}
 }
@@ -40,9 +41,9 @@ export fn main() void {
     // 2. Test std.hash (Wyhash 64-bit hashing algorithm)
     result_rand = std.hash.Wyhash.hash(0, "avr2mos_stdlib_test");
 
-    // 3. Test std.mem.indexOf
+    // 3. Test std.mem.find
     const search_data = "avr2mos_hello_world";
-    if (std.mem.indexOfScalar(u8, search_data, 'w')) |idx| {
+    if (std.mem.findScalar(u8, search_data, 'w')) |idx| {
         index_found = @intCast(idx);
     }
 }

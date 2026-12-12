@@ -9,7 +9,7 @@ def compile_avr(tmpdir, root_dir):
     res = subprocess.run([
         "zig", "build-exe", os.path.join(root_dir, "tests/nes_rom.zig"),
         "-target", "avr-freestanding-none", "-mcpu=atmega328p",
-        "-O", "ReleaseSmall", "-fno-compiler-rt", f"-femit-bin={os.path.join(tmpdir, 'nes_rom.elf')}",
+        "-Osmall", "-fno-compiler-rt", f"-femit-bin={os.path.join(tmpdir, 'nes_rom.elf')}",
         "-T", os.path.join(root_dir, "tests/linker_nes.ld"), "-fno-strip"
     ], capture_output=True, text=True, cwd=root_dir)
     if res.returncode != 0:

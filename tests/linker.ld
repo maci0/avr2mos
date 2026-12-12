@@ -6,6 +6,7 @@ MEMORY {
 
 SECTIONS {
   .text : {
+    *(.text.start)
     *(.text*)
   } > flash_text
 

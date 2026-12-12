@@ -1,14 +1,15 @@
 const std = @import("std");
 
-pub fn panic(msg: []const u8, error_return_trace: ?*std.builtin.StackTrace, ret_addr: ?usize) noreturn {
+pub const panic = std.debug.FullPanic(haltOnPanic);
+
+fn haltOnPanic(msg: []const u8, ret_addr: ?usize) noreturn {
     _ = msg;
-    _ = error_return_trace;
     _ = ret_addr;
     while (true) {}
 }
 
 export var rand_result: u64 = 0;
-export var base64_out: [32]u8 = [_]u8{0} ** 32;
+export var base64_out: [32]u8 = @splat(0);
 export var alloc_val_1: u16 = 0;
 export var alloc_val_2: u16 = 0;
 

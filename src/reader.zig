@@ -15,12 +15,18 @@ pub const Program = struct {
     }
 };
 
-pub fn readInput(allocator: std.mem.Allocator, filepath: []const u8) !Program {
-    const file = try std.fs.cwd().openFile(filepath, .{});
-    defer file.close();
+pub fn readInput(io: std.Io, allocator: std.mem.Allocator, filepath: []const u8) !Program {
+    const file = try std.Io.Dir.cwd().openFile(io, filepath, .{});
+    defer file.close(io);
 
-    const file_size = try file.getEndPos();
-    const contents = try file.readToEndAlloc(allocator, file_size);
+    const file_size = try file.length(io);
+    if (file_size > std.math.maxInt(usize)) return error.FileTooBig;
+    var file_reader = file.readerStreaming(io, &.{});
+    const contents = file_reader.interface.allocRemaining(allocator, .limited64(file_size)) catch |err| switch (err) {
+        error.ReadFailed => return file_reader.err.?,
+        error.StreamTooLong => return error.FileTooBig,
+        else => |e| return e,
+    };
     defer allocator.free(contents); // We will copy sections out
 
     // Check for ELF magic bytes '\x7f', 'E', 'L', 'F'
@@ -37,11 +43,10 @@ pub fn readInput(allocator: std.mem.Allocator, filepath: []const u8) !Program {
 }
 
 fn readElf(allocator: std.mem.Allocator, contents: []const u8) !Program {
-    var stream = std.io.fixedBufferStream(contents);
-    const reader = stream.reader();
+    var reader = std.Io.Reader.fixed(contents);
 
     // Read ELF header directly
-    const ehdr = try reader.readStructEndian(std.elf.Elf32_Ehdr, .little);
+    const ehdr = try reader.takeStruct(std.elf.Elf32_Ehdr, .little);
 
     var text_section: []const u8 = &[_]u8{};
     var data_section: []const u8 = &[_]u8{};
@@ -56,8 +61,8 @@ fn readElf(allocator: std.mem.Allocator, contents: []const u8) !Program {
 
     while (i < ehdr.e_shnum) : (i += 1) {
         const offset = shoff + i * ehdr.e_shentsize;
-        var shdr_stream = std.io.fixedBufferStream(contents[offset..]);
-        const shdr = try shdr_stream.reader().readStructEndian(std.elf.Elf32_Shdr, .little);
+        var shdr_reader = std.Io.Reader.fixed(contents[offset..]);
+        const shdr = try shdr_reader.takeStruct(std.elf.Elf32_Shdr, .little);
         try shdrs.append(allocator, shdr);
     }
 
